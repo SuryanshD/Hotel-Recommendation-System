@@ -129,9 +129,9 @@ docker/entrypoint.sh       migrate + first-run seeding
 - The Docker setup uses Django's development server. A deployment would need gunicorn (or
   similar), a real database, and HTTPS settings.
 
-The two PDFs in the repo root (instruction and operation manuals) were written for the original
-university submission. They describe a broader set of algorithms than the code implements. This
-README reflects the code as it is.
+The original university submission included two PDF manuals (instructions and operation). They
+were moved to a private archive in December 2026 because they described algorithms the code never
+implemented. They're still in this repo's git history, and this README describes the code as it is.
 
 ## License
 
