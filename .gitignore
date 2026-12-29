@@ -174,3 +174,5 @@ cython_debug/
 
 # migrations
 migrations/
+# macOS
+.DS_Store
