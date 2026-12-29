@@ -1,6 +1,8 @@
 # Hotel Booking Recommendation System
 
-*Built in May 2025 as a university project; tidied up in December 2026 (bug fixes, tests, Docker, docs). The original commits are untouched.*
+[![CI](https://github.com/SuryanshD/Hotel-Recommendation-System/actions/workflows/ci.yml/badge.svg)](https://github.com/SuryanshD/Hotel-Recommendation-System/actions/workflows/ci.yml)
+
+*Built in May 2025 as a university project; tidied up in December 2026 (bug fixes, tests, CI, Docker, docs). The original commits are untouched.*
 
 A Django web app for searching and booking hotel rooms, with a hybrid recommender that ranks
 hotels for each signed-in user. It runs on SQLite with generated sample data (hotels in 20
@@ -83,9 +85,14 @@ need a C compiler (Xcode command-line tools on macOS, `build-essential` on Debia
 SECRET_KEY=test python manage.py test
 ```
 
-There are 19 tests covering the recommender (weights, fallback, preference-driven ranking, score
+There are 20 tests covering the recommender (weights, fallback, preference-driven ranking, score
 bounds, SVD behaviour, no shared state between requests), the double-booking rules, and the
-login, preferences, recommendations and cancellation pages.
+login, preferences, recommendations, cancellation and search-results pages.
+
+GitHub Actions runs the tests, a check that migrations match the models, and
+[ruff](https://docs.astral.sh/ruff/) on every push and pull request
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). To lint locally:
+`ruff check .` (the rules live in `pyproject.toml`).
 
 ## Configuration
 
