@@ -1,19 +1,19 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.views.generic import ListView, DetailView, CreateView, View
+from django.views.generic import ListView, DetailView, View
 from django.contrib import messages
-from django.db.models import Q, Avg, Count, Min
+from django.db.models import Min
 from django.http import JsonResponse
-from django.core.paginator import Paginator
-from django.utils import timezone
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+import logging
 
 from .models import Hotel, Room, Booking, Review, UserInteraction, SearchHistory
 from .forms import HotelSearchForm, BookingForm, ReviewForm, HotelFilterForm
 from .services.recommendation import recommendation_service
-from accounts.models import UserPreference
+
+logger = logging.getLogger(__name__)
 
 
 class HotelListView(ListView):
@@ -66,21 +66,23 @@ class HotelListView(ListView):
             except ValueError:
                 pass
 
+        # Decimal("abc") raises InvalidOperation (an ArithmeticError, not a
+        # ValueError), so catch that too: a bad price in the URL is ignored.
         if min_price:
             try:
                 queryset = queryset.filter(
                     rooms__price_per_night__gte=Decimal(min_price)
                 )
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError, InvalidOperation):
+                min_price = None
 
         if max_price:
             try:
                 queryset = queryset.filter(
                     rooms__price_per_night__lte=Decimal(max_price)
                 )
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError, InvalidOperation):
+                max_price = None
 
         filter_form = HotelFilterForm(self.request.GET)
         if filter_form.is_valid():
@@ -113,19 +115,31 @@ class HotelListView(ListView):
                 queryset = queryset.order_by("name")
 
         if self.request.user.is_authenticated and city:
+            # Search history is best-effort. Parse everything up front so a
+            # malformed query string (bad date, guests or price) is skipped
+            # here, instead of failing inside the INSERT and leaving the
+            # request's database transaction unusable.
             try:
-                SearchHistory.objects.create(
+                history = SearchHistory(
                     user=self.request.user,
                     city=city,
                     area=area or "",
-                    check_in_date=check_in or date.today(),
-                    check_out_date=check_out or (date.today() + timedelta(days=1)),
+                    check_in_date=(
+                        date.fromisoformat(check_in) if check_in else date.today()
+                    ),
+                    check_out_date=(
+                        date.fromisoformat(check_out)
+                        if check_out
+                        else date.today() + timedelta(days=1)
+                    ),
                     guests=int(guests) if guests else 2,
                     min_price=Decimal(min_price) if min_price else None,
                     max_price=Decimal(max_price) if max_price else None,
                 )
-            except:
-                pass
+            except (ValueError, TypeError, InvalidOperation) as exc:
+                logger.info("Skipped saving search history: %s", exc)
+            else:
+                history.save()
 
         return queryset.distinct()
 

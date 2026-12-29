@@ -234,6 +234,16 @@ class ViewTests(TestCase):
         resp = self.client.post(reverse("booking:cancel_booking", args=[booking.id]))
         self.assertEqual(resp.status_code, 404)
 
+    def test_results_page_survives_a_malformed_query_string(self):
+        # Search history is best-effort; bad dates, guests or prices in the URL
+        # must not turn the results page into a 500.
+        self.client.force_login(self.user)
+        resp = self.client.get(
+            reverse("booking:hotel_list"),
+            {"city": "Jaipur", "check_in_date": "2026-13-45", "min_price": "abc"},
+        )
+        self.assertEqual(resp.status_code, 200)
+
     def test_public_pages_render(self):
         for name, args in [
             ("booking:search", []),
