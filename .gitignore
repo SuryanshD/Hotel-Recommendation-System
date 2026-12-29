@@ -172,7 +172,6 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
-# migrations
-migrations/
+# Django migrations ARE committed: a fresh clone needs them to create the schema.
 # macOS
 .DS_Store
