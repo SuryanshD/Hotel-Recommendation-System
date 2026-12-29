@@ -96,7 +96,8 @@ WSGI_APPLICATION = "hotel_booking_recommendation.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        # Docker sets SQLITE_PATH to a file on a volume; locally it's ./db.sqlite3.
+        "NAME": env("SQLITE_PATH", default=str(BASE_DIR / "db.sqlite3")),
     }
 }
 
