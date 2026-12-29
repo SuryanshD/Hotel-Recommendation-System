@@ -1,5 +1,4 @@
 from django.core.management.base import BaseCommand
-from django.contrib.auth.models import User
 from booking.models import Hotel, Room
 from decimal import Decimal
 import random
@@ -158,40 +157,40 @@ class Command(BaseCommand):
         
         base_descriptions = {
             "single": [
-                f"Our comfortable single room is perfect for solo travelers seeking a cozy retreat. Thoughtfully designed with modern amenities and efficient use of space.",
-                f"Enjoy a peaceful stay in our well-appointed single room, featuring contemporary furnishings and all essential amenities for a comfortable experience.",
-                f"This charming single room offers the perfect sanctuary for individual guests, with modern comforts and a relaxing atmosphere.",
-                f"Our single room combines comfort and functionality, providing everything needed for a pleasant solo stay with attention to detail.",
+                "Our comfortable single room is perfect for solo travelers seeking a cozy retreat. Thoughtfully designed with modern amenities and efficient use of space.",
+                "Enjoy a peaceful stay in our well-appointed single room, featuring contemporary furnishings and all essential amenities for a comfortable experience.",
+                "This charming single room offers the perfect sanctuary for individual guests, with modern comforts and a relaxing atmosphere.",
+                "Our single room combines comfort and functionality, providing everything needed for a pleasant solo stay with attention to detail.",
             ],
             "double": [
-                f"Relax in our spacious double room featuring a comfortable queen-size bed and modern amenities for couples or business travelers.",
-                f"Our elegantly furnished double room provides ample space and comfort with premium bedding and contemporary design elements.",
-                f"Experience comfort and style in our double room, thoughtfully designed with modern amenities and a welcoming atmosphere.",
-                f"This well-appointed double room offers the perfect blend of comfort and convenience for a memorable stay.",
+                "Relax in our spacious double room featuring a comfortable queen-size bed and modern amenities for couples or business travelers.",
+                "Our elegantly furnished double room provides ample space and comfort with premium bedding and contemporary design elements.",
+                "Experience comfort and style in our double room, thoughtfully designed with modern amenities and a welcoming atmosphere.",
+                "This well-appointed double room offers the perfect blend of comfort and convenience for a memorable stay.",
             ],
             "twin": [
-                f"Our twin room features two comfortable single beds, making it ideal for friends or colleagues traveling together.",
-                f"Perfect for sharing, our twin room offers two separate beds with quality linens and modern amenities for a comfortable stay.",
-                f"Enjoy the convenience of our twin room with two single beds, designed for travelers who prefer separate sleeping arrangements.",
-                f"Our spacious twin room provides comfortable accommodation with two beds and all modern amenities for a pleasant stay.",
+                "Our twin room features two comfortable single beds, making it ideal for friends or colleagues traveling together.",
+                "Perfect for sharing, our twin room offers two separate beds with quality linens and modern amenities for a comfortable stay.",
+                "Enjoy the convenience of our twin room with two single beds, designed for travelers who prefer separate sleeping arrangements.",
+                "Our spacious twin room provides comfortable accommodation with two beds and all modern amenities for a pleasant stay.",
             ],
             "suite": [
-                f"Indulge in luxury with our spacious suite featuring separate living and sleeping areas, premium amenities, and elegant furnishings.",
-                f"Experience ultimate comfort in our expansive suite with distinct living spaces, upscale amenities, and sophisticated design.",
-                f"Our luxurious suite offers generous space with separate areas for relaxation and rest, featuring premium amenities and elegant decor.",
-                f"Enjoy the pinnacle of comfort in our suite, featuring spacious living areas, premium furnishings, and exceptional amenities.",
+                "Indulge in luxury with our spacious suite featuring separate living and sleeping areas, premium amenities, and elegant furnishings.",
+                "Experience ultimate comfort in our expansive suite with distinct living spaces, upscale amenities, and sophisticated design.",
+                "Our luxurious suite offers generous space with separate areas for relaxation and rest, featuring premium amenities and elegant decor.",
+                "Enjoy the pinnacle of comfort in our suite, featuring spacious living areas, premium furnishings, and exceptional amenities.",
             ],
             "deluxe": [
-                f"Our deluxe room offers enhanced comfort with premium amenities, elegant furnishings, and additional space for a truly luxurious experience.",
-                f"Experience elevated comfort in our deluxe room, featuring upscale amenities, sophisticated design, and extra space for relaxation.",
-                f"Indulge in our deluxe room with premium features, elegant decor, and enhanced amenities for a memorable and comfortable stay.",
-                f"Our deluxe accommodation provides superior comfort with luxury amenities, stylish furnishings, and generous space.",
+                "Our deluxe room offers enhanced comfort with premium amenities, elegant furnishings, and additional space for a truly luxurious experience.",
+                "Experience elevated comfort in our deluxe room, featuring upscale amenities, sophisticated design, and extra space for relaxation.",
+                "Indulge in our deluxe room with premium features, elegant decor, and enhanced amenities for a memorable and comfortable stay.",
+                "Our deluxe accommodation provides superior comfort with luxury amenities, stylish furnishings, and generous space.",
             ],
             "family": [
-                f"Our spacious family room is designed to accommodate families comfortably, with multiple beds and family-friendly amenities.",
-                f"Perfect for families, our large room features multiple sleeping arrangements and amenities designed with children in mind.",
-                f"Enjoy quality family time in our generously sized room, equipped with multiple beds and thoughtful amenities for all ages.",
-                f"Our family room provides ample space and comfort for families, with flexible sleeping arrangements and convenient amenities.",
+                "Our spacious family room is designed to accommodate families comfortably, with multiple beds and family-friendly amenities.",
+                "Perfect for families, our large room features multiple sleeping arrangements and amenities designed with children in mind.",
+                "Enjoy quality family time in our generously sized room, equipped with multiple beds and thoughtful amenities for all ages.",
+                "Our family room provides ample space and comfort for families, with flexible sleeping arrangements and convenient amenities.",
             ],
         }
 

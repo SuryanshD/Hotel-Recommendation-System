@@ -4,7 +4,6 @@ from django.views import View
 from django.views.generic import CreateView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib import messages
 from .forms import UserCreationForm, AuthenticationForm, UserPreferenceForm
 from .models import UserPreference
 from hotel_booking_recommendation import settings

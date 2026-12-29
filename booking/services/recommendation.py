@@ -1,12 +1,9 @@
 import pandas as pd
-import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from surprise import Dataset, Reader, SVD
-from django.db.models import Q, Avg, Count
-from django.contrib.auth.models import User
+from django.db.models import Count
 from ..models import Hotel, UserInteraction, Booking, Review, SearchHistory
-from accounts.models import UserPreference
 import logging
 
 logger = logging.getLogger(__name__)

@@ -1,7 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
-from django.utils import timezone
-from .models import Hotel, Room, Booking, Review, SearchHistory
+from .models import Booking, Review
 from datetime import date, timedelta
 
 
