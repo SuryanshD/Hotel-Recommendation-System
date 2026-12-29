@@ -153,6 +153,18 @@ class BookingForm(forms.ModelForm):
                 f"This room can accommodate maximum {self.room.capacity} guests."
             )
 
+        if (
+            self.room
+            and check_in
+            and check_out
+            and check_in < check_out
+            and Booking.overlapping(self.room, check_in, check_out).exists()
+        ):
+            raise ValidationError(
+                "This room is already booked for some of those dates. "
+                "Try different dates or another room."
+            )
+
         return cleaned_data
 
 

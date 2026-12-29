@@ -458,13 +458,8 @@ def ajax_room_availability(request):
         try:
             room = Room.objects.get(id=room_id, is_available=True)
 
-            # Check for conflicting bookings
-            conflicting_bookings = Booking.objects.filter(
-                room=room,
-                booking_status__in=["confirmed", "checked_in"],
-                check_in_date__lt=check_out,
-                check_out_date__gt=check_in,
-            ).exists()
+            # Same rule the booking form enforces (pending bookings hold the room too)
+            conflicting_bookings = Booking.overlapping(room, check_in, check_out).exists()
 
             if conflicting_bookings:
                 return JsonResponse(

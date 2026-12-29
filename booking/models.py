@@ -153,6 +153,9 @@ class Room(models.Model):
 class Booking(models.Model):
     """Model representing a hotel booking with various attributes and methods for managing bookings."""
 
+    # Statuses that hold the room. Cancelled and checked-out bookings free it.
+    ACTIVE_STATUSES = ("pending", "confirmed", "checked_in")
+
     BOOKING_STATUS = [
         ("pending", "Pending"),
         ("confirmed", "Confirmed"),
@@ -185,6 +188,20 @@ class Booking(models.Model):
     @property
     def nights(self):
         return (self.check_out_date - self.check_in_date).days
+
+    @classmethod
+    def overlapping(cls, room, check_in, check_out):
+        """Active bookings for `room` whose stay overlaps [check_in, check_out).
+
+        Check-out day is exclusive, so a stay ending on the 5th does not clash
+        with one starting on the 5th.
+        """
+        return cls.objects.filter(
+            room=room,
+            booking_status__in=cls.ACTIVE_STATUSES,
+            check_in_date__lt=check_out,
+            check_out_date__gt=check_in,
+        )
 
     def save(self, *args, **kwargs):
         if not self.booking_reference:
