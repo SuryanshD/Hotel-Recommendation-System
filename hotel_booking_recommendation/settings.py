@@ -154,7 +154,16 @@ LOGOUT_REDIRECT_URL = 'login'
 HOME_URL = LOGIN_REDIRECT_URL
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# STATICFILES_STORAGE was removed in Django 5.1; STORAGES replaces it.
+# CompressedStaticFilesStorage (no manifest) so DEBUG=False and the test
+# runner work without running collectstatic first.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+# Serve straight from the app/static dirs in development, so runserver with
+# DEBUG=False doesn't need collectstatic first.
+WHITENOISE_USE_FINDERS = DEBUG
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
 ]
