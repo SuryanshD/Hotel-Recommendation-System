@@ -1,7 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
-from django.utils import timezone
-from .models import Hotel, Room, Booking, Review, SearchHistory
+from .models import Booking, Review
 from datetime import date, timedelta
 
 
@@ -151,6 +150,18 @@ class BookingForm(forms.ModelForm):
         if self.room and guests and guests > self.room.capacity:
             raise ValidationError(
                 f"This room can accommodate maximum {self.room.capacity} guests."
+            )
+
+        if (
+            self.room
+            and check_in
+            and check_out
+            and check_in < check_out
+            and Booking.overlapping(self.room, check_in, check_out).exists()
+        ):
+            raise ValidationError(
+                "This room is already booked for some of those dates. "
+                "Try different dates or another room."
             )
 
         return cleaned_data

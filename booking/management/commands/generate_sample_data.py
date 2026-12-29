@@ -1,5 +1,4 @@
 from django.core.management.base import BaseCommand
-from django.contrib.auth.models import User
 from booking.models import Hotel, Room
 from decimal import Decimal
 import random
@@ -20,12 +19,12 @@ class Command(BaseCommand):
     - Generates unique hotel names, addresses, coordinates, and contact information.
     - Assigns hotel types (luxury, resort, boutique, mid_range, budget) with corresponding amenities and star ratings.
     - Creates rooms of various types (single, double, twin, suite, deluxe, family) with realistic amenities, sizes, and prices.
-    - Uses hotel-related placeholder image URLs for hotels and rooms.
+    - Uses seeded Lorem Picsum placeholder photo URLs for hotels and rooms.
     - Produces detailed, context-aware descriptions for both hotels and rooms.
     - Outputs progress and summary of created hotels and rooms to the console.
     Intended for development and testing purposes to quickly populate the database with diverse and realistic sample data.
     """
-    help = "Generate sample hotel and room data using Faker with hotel-related images"
+    help = "Generate sample hotel and room data using Faker, with placeholder photos"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -52,31 +51,15 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Hotel data generation completed!"))
 
     def get_images(self, num_images=5):
-        li = [
-    "https://www.oberoihotels.com/images/oberoihotels/exotic-vacations/ev-video-thumb.jpg",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTD45ICJU9KxXpr4EuhNrjO_tFgrpezSkWQAg&s",
-    "https://r1imghtlak.mmtcdn.com/57663784996211e8bfae0adfcdb46c1c.jpg?&output-quality=75&downsize=910:612&crop=910:612;4,0&output-format=webp",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMPViRDgZCSyU7kynwklvUtxAHCxphfSR_Kg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcPxDGd5KVzCqtypD-510Sn_6YXuoXg2uJpw&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSspeWsVDuveQ9dfAR1TfEISfgEmUmXUjy46g&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcK8s1RHx6Qo0Ie3ZVnyh_2ReXDuJ9y9r2Vg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRggsXoPokAQijzp3q5MxbjwXQ0lD1xqL1Gdg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcMk7JQ24Ga3pA9a2KKd6zdgMfLL5x-Xmaaw&s",
+        """Placeholder photo URLs from Lorem Picsum (Unsplash-licensed photos).
+
+        Each seeded URL always returns the same photo, so a hotel keeps its
+        pictures between page loads. Images load from picsum.photos at view time.
+        """
+        return [
+            f"https://picsum.photos/seed/hotel-{random.randint(1, 10_000)}/800/600"
+            for _ in range(num_images)
         ]
-        images = []
-        for I in range(num_images):
-            value = random.randint(0, len(li)-1)
-            images.append(li[value])
-        # images = []   
-        # for i in range(num_images):
-        #     width = random.choice([800, 1024, 1200])
-        #     height = random.choice([600, 768, 900])
-        #     seed = random.randint(1, 1000)
-            
-        #     image_url = f"https://picsum.photos/{width}/{height}?random={random.randint(0, seed)}-{seed}"
-        #     images.append(image_url)
-        
-        return images
 
     def get_hotel_description(self, hotel_type, city, area, amenities):
         """Generate realistic hotel descriptions based on type and amenities"""
@@ -174,40 +157,40 @@ class Command(BaseCommand):
         
         base_descriptions = {
             "single": [
-                f"Our comfortable single room is perfect for solo travelers seeking a cozy retreat. Thoughtfully designed with modern amenities and efficient use of space.",
-                f"Enjoy a peaceful stay in our well-appointed single room, featuring contemporary furnishings and all essential amenities for a comfortable experience.",
-                f"This charming single room offers the perfect sanctuary for individual guests, with modern comforts and a relaxing atmosphere.",
-                f"Our single room combines comfort and functionality, providing everything needed for a pleasant solo stay with attention to detail.",
+                "Our comfortable single room is perfect for solo travelers seeking a cozy retreat. Thoughtfully designed with modern amenities and efficient use of space.",
+                "Enjoy a peaceful stay in our well-appointed single room, featuring contemporary furnishings and all essential amenities for a comfortable experience.",
+                "This charming single room offers the perfect sanctuary for individual guests, with modern comforts and a relaxing atmosphere.",
+                "Our single room combines comfort and functionality, providing everything needed for a pleasant solo stay with attention to detail.",
             ],
             "double": [
-                f"Relax in our spacious double room featuring a comfortable queen-size bed and modern amenities for couples or business travelers.",
-                f"Our elegantly furnished double room provides ample space and comfort with premium bedding and contemporary design elements.",
-                f"Experience comfort and style in our double room, thoughtfully designed with modern amenities and a welcoming atmosphere.",
-                f"This well-appointed double room offers the perfect blend of comfort and convenience for a memorable stay.",
+                "Relax in our spacious double room featuring a comfortable queen-size bed and modern amenities for couples or business travelers.",
+                "Our elegantly furnished double room provides ample space and comfort with premium bedding and contemporary design elements.",
+                "Experience comfort and style in our double room, thoughtfully designed with modern amenities and a welcoming atmosphere.",
+                "This well-appointed double room offers the perfect blend of comfort and convenience for a memorable stay.",
             ],
             "twin": [
-                f"Our twin room features two comfortable single beds, making it ideal for friends or colleagues traveling together.",
-                f"Perfect for sharing, our twin room offers two separate beds with quality linens and modern amenities for a comfortable stay.",
-                f"Enjoy the convenience of our twin room with two single beds, designed for travelers who prefer separate sleeping arrangements.",
-                f"Our spacious twin room provides comfortable accommodation with two beds and all modern amenities for a pleasant stay.",
+                "Our twin room features two comfortable single beds, making it ideal for friends or colleagues traveling together.",
+                "Perfect for sharing, our twin room offers two separate beds with quality linens and modern amenities for a comfortable stay.",
+                "Enjoy the convenience of our twin room with two single beds, designed for travelers who prefer separate sleeping arrangements.",
+                "Our spacious twin room provides comfortable accommodation with two beds and all modern amenities for a pleasant stay.",
             ],
             "suite": [
-                f"Indulge in luxury with our spacious suite featuring separate living and sleeping areas, premium amenities, and elegant furnishings.",
-                f"Experience ultimate comfort in our expansive suite with distinct living spaces, upscale amenities, and sophisticated design.",
-                f"Our luxurious suite offers generous space with separate areas for relaxation and rest, featuring premium amenities and elegant decor.",
-                f"Enjoy the pinnacle of comfort in our suite, featuring spacious living areas, premium furnishings, and exceptional amenities.",
+                "Indulge in luxury with our spacious suite featuring separate living and sleeping areas, premium amenities, and elegant furnishings.",
+                "Experience ultimate comfort in our expansive suite with distinct living spaces, upscale amenities, and sophisticated design.",
+                "Our luxurious suite offers generous space with separate areas for relaxation and rest, featuring premium amenities and elegant decor.",
+                "Enjoy the pinnacle of comfort in our suite, featuring spacious living areas, premium furnishings, and exceptional amenities.",
             ],
             "deluxe": [
-                f"Our deluxe room offers enhanced comfort with premium amenities, elegant furnishings, and additional space for a truly luxurious experience.",
-                f"Experience elevated comfort in our deluxe room, featuring upscale amenities, sophisticated design, and extra space for relaxation.",
-                f"Indulge in our deluxe room with premium features, elegant decor, and enhanced amenities for a memorable and comfortable stay.",
-                f"Our deluxe accommodation provides superior comfort with luxury amenities, stylish furnishings, and generous space.",
+                "Our deluxe room offers enhanced comfort with premium amenities, elegant furnishings, and additional space for a truly luxurious experience.",
+                "Experience elevated comfort in our deluxe room, featuring upscale amenities, sophisticated design, and extra space for relaxation.",
+                "Indulge in our deluxe room with premium features, elegant decor, and enhanced amenities for a memorable and comfortable stay.",
+                "Our deluxe accommodation provides superior comfort with luxury amenities, stylish furnishings, and generous space.",
             ],
             "family": [
-                f"Our spacious family room is designed to accommodate families comfortably, with multiple beds and family-friendly amenities.",
-                f"Perfect for families, our large room features multiple sleeping arrangements and amenities designed with children in mind.",
-                f"Enjoy quality family time in our generously sized room, equipped with multiple beds and thoughtful amenities for all ages.",
-                f"Our family room provides ample space and comfort for families, with flexible sleeping arrangements and convenient amenities.",
+                "Our spacious family room is designed to accommodate families comfortably, with multiple beds and family-friendly amenities.",
+                "Perfect for families, our large room features multiple sleeping arrangements and amenities designed with children in mind.",
+                "Enjoy quality family time in our generously sized room, equipped with multiple beds and thoughtful amenities for all ages.",
+                "Our family room provides ample space and comfort for families, with flexible sleeping arrangements and convenient amenities.",
             ],
         }
 
@@ -510,4 +493,4 @@ class Command(BaseCommand):
 
         self.stdout.write(f"Hotels created: {hotels_created}")
         self.stdout.write(f"Rooms created: {rooms_created}")
-        self.stdout.write(self.style.SUCCESS(f"Successfully generated {hotels_created} hotels with {rooms_created} rooms using hotel-related images!"))
+        self.stdout.write(self.style.SUCCESS(f"Successfully generated {hotels_created} hotels with {rooms_created} rooms."))

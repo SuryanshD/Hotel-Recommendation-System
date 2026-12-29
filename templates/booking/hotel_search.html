@@ -5,11 +5,12 @@
 
 {% block extra_head %}
 <style>
-    /* get image from image/sample_hotel.jpg */
+    /* Plain CSS backgrounds: no photo files, so nothing to license. */
     .bg-image {
-        background-image: url('{% static "image/sample_hotel.jpg" %}');
-        background-size: cover;
-        background-position: center;
+        background-image:
+            radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.18), transparent 45%),
+            radial-gradient(circle at 85% 80%, rgba(255, 255, 255, 0.12), transparent 40%),
+            linear-gradient(135deg, #064e3b 0%, #047857 50%, #0f766e 100%);
     }
     .city-card {
         cursor: pointer;
@@ -109,7 +110,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Mumbai')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/mumbai.avif' %}');">
+                 style="background-image: linear-gradient(135deg, #1e3a8a, #0e7490);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Mumbai</h3>
@@ -123,7 +124,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Delhi')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/delhi.avif' %}');">
+                 style="background-image: linear-gradient(135deg, #7c2d12, #b45309);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Delhi</h3>
@@ -137,7 +138,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Bangalore')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/bangalore.avif' %}');">
+                 style="background-image: linear-gradient(135deg, #14532d, #15803d);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Bangalore</h3>
@@ -151,7 +152,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Goa')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/goa.avif' %}');">
+                 style="background-image: linear-gradient(135deg, #0c4a6e, #0891b2);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Goa</h3>
@@ -165,7 +166,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Chennai')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/chennai.jpg' %}');">
+                 style="background-image: linear-gradient(135deg, #831843, #be123c);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Chennai</h3>
@@ -179,7 +180,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Kolkata')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/bangalore.avif' %}');">
+                 style="background-image: linear-gradient(135deg, #3b0764, #7e22ce);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Kolkata</h3>
@@ -193,7 +194,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Jaipur')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/jaipur.avif' %}');">
+                 style="background-image: linear-gradient(135deg, #9d174d, #db2777);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Jaipur</h3>
@@ -207,7 +208,7 @@
         <div class="city-card bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition duration-300" 
              onclick="selectCity('Hyderabad')">
             <div class="h-48 city-image relative" 
-                 style="background-image: url('{% static 'image/mumbai.avif' %}');">
+                 style="background-image: linear-gradient(135deg, #1f2937, #4338ca);">
                 <div class="h-full bg-opacity-30 flex items-end">
                     <div class="p-4 text-white">
                         <h3 class="font-bold text-xl">Hyderabad</h3>

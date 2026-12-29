@@ -16,7 +16,9 @@ from pathlib import Path
 
 env = environ.Env(
     # set casting, default value
-    DEBUG=(bool, False)
+    DEBUG=(bool, False),
+    ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
+    CSRF_TRUSTED_ORIGINS=(list, []),
 )
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -29,12 +31,17 @@ environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-_4v$i990zzr(o!$#8y3nd&hjm29bhs&ph(0au(@=$=cv6p85$x"
+# Read from the environment (or .env). There is deliberately no default, so a
+# missing key fails loudly instead of falling back to a value in source control.
+SECRET_KEY = env("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Defaults to False; set DEBUG=True in .env for local development.
+DEBUG = env("DEBUG")
 
-ALLOWED_HOSTS = ["*"]
+# Comma-separated in the environment, e.g. ALLOWED_HOSTS=localhost,127.0.0.1
+ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 
 
 # Application definition
@@ -89,7 +96,8 @@ WSGI_APPLICATION = "hotel_booking_recommendation.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        # Docker sets SQLITE_PATH to a file on a volume; locally it's ./db.sqlite3.
+        "NAME": env("SQLITE_PATH", default=str(BASE_DIR / "db.sqlite3")),
     }
 }
 
@@ -137,7 +145,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Tailwind CSS settings
 TAILWIND_APP_NAME = "theme"
-NPM_BIN_PATH = "C:\\Program Files\\nodejs\\npm.cmd"
+# Only needed for `python manage.py tailwind build/start`; defaults to npm on PATH.
+NPM_BIN_PATH = env("NPM_BIN_PATH", default="npm")
 
 # URL redirect configuration for views
 LOGIN_URL = "login"
@@ -146,7 +155,16 @@ LOGOUT_REDIRECT_URL = 'login'
 HOME_URL = LOGIN_REDIRECT_URL
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# STATICFILES_STORAGE was removed in Django 5.1; STORAGES replaces it.
+# CompressedStaticFilesStorage (no manifest) so DEBUG=False and the test
+# runner work without running collectstatic first.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+# Serve straight from the app/static dirs in development, so runserver with
+# DEBUG=False doesn't need collectstatic first.
+WHITENOISE_USE_FINDERS = DEBUG
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
 ]

@@ -3,8 +3,7 @@ from django.contrib.auth.views import LoginView
 from django.views import View
 from django.views.generic import CreateView
 from django.urls import reverse_lazy
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import UserCreationForm, AuthenticationForm, UserPreferenceForm
 from .models import UserPreference
 from hotel_booking_recommendation import settings
@@ -37,7 +36,7 @@ class RegisterView(CreateView):
     success_url = reverse_lazy(settings.LOGIN_URL)
 
 
-class UserPreferencesView(View):
+class UserPreferencesView(LoginRequiredMixin, View):
     """View to handle user preferences.
     This view allows users to set their preferences, including locations, amenities, and price range.
     """

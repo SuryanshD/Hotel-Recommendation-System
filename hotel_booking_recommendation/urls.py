@@ -25,7 +25,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path('accounts/', include('accounts.urls')),
     path('booking/', include('booking.urls')),
-    path("", RedirectView.as_view(url='/booking/', permanent=True)),
+    # LOGIN_REDIRECT_URL points at this name. Not permanent, so browsers don't cache it.
+    path("", RedirectView.as_view(pattern_name="booking:search", permanent=False), name="home"),
 ]
 
 if settings.DEBUG:
