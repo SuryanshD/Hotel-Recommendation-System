@@ -2,9 +2,7 @@ import pandas as pd
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.neighbors import NearestNeighbors
 from surprise import Dataset, Reader, SVD
-from surprise.model_selection import train_test_split
 from django.db.models import Q, Avg, Count
 from django.contrib.auth.models import User
 from ..models import Hotel, UserInteraction, Booking, Review, SearchHistory
@@ -19,8 +17,8 @@ class HotelRecommendationService:
     HotelRecommendationService provides hotel recommendations using a hybrid approach that combines content-based filtering, collaborative filtering, and location-based filtering.
     Methods
     -------
-    __init__():
-        Initializes the service with TF-IDF vectorizer, KNN model, and SVD model.
+    The service holds no fitted state: each call builds its own vectorizer and
+    SVD model, so concurrent requests can't overwrite each other's fit.
     get_recommendations(user=None, city=None, area=None, check_in_date=None, check_out_date=None, guests=1, limit=10):
         Returns a list of recommended hotels based on user authentication, preferences, and search parameters.
     _get_personalized_recommendations(user, hotels, city, area, check_in_date, check_out_date, guests, limit):
@@ -30,17 +28,24 @@ class HotelRecommendationService:
     _collaborative_filtering(user, hotels):
         Predicts user-hotel ratings using collaborative filtering (SVD) based on user interactions and reviews.
     _location_based_filtering(user, hotels, city, area):
-        Scores hotels based on similarity between user location preferences and hotel locations using TF-IDF and KNN.
+        Scores hotels based on similarity between user location preferences and hotel locations using TF-IDF and cosine similarity.
     _create_user_profile(user, user_preference):
         Constructs a textual user profile from preferences, booking history, and reviews for content-based filtering.
     _get_general_recommendations(hotels, city, area, check_in_date, check_out_date, guests, limit):
         Returns general hotel recommendations for non-authenticated users, sorted by rating and popularity.
     """
 
-    def __init__(self):
-        self.tfidf_vectorizer = TfidfVectorizer(stop_words="english", max_features=1000)
-        self.knn_model = NearestNeighbors(n_neighbors=10, metric="cosine")
-        self.svd_model = SVD()
+    # Weights for the hybrid score. They sum to 1, so the final score stays in [0, 1].
+    CONTENT_WEIGHT = 0.4
+    COLLABORATIVE_WEIGHT = 0.35
+    LOCATION_WEIGHT = 0.25
+
+    # Below this many ratings, SVD has too little signal and is skipped.
+    MIN_RATINGS_FOR_SVD = 10
+
+    @staticmethod
+    def _new_vectorizer():
+        return TfidfVectorizer(stop_words="english", max_features=1000)
 
     def get_recommendations(
         self,
@@ -118,9 +123,9 @@ class HotelRecommendationService:
 
                 # Weighted combination
                 final_score = (
-                    0.4 * content_score
-                    + 0.35 * collaborative_score
-                    + 0.25 * location_score
+                    self.CONTENT_WEIGHT * content_score
+                    + self.COLLABORATIVE_WEIGHT * collaborative_score
+                    + self.LOCATION_WEIGHT * location_score
                 )
                 final_scores[hotel_id] = final_score
 
@@ -129,15 +134,9 @@ class HotelRecommendationService:
                 final_scores.keys(), key=lambda x: final_scores[x], reverse=True
             )
 
-            recommended_hotels = []
-            for hotel_id in sorted_hotel_ids[:limit]:
-                try:
-                    hotel = hotels.get(id=hotel_id)
-                    recommended_hotels.append(hotel)
-                except Hotel.DoesNotExist:
-                    continue
-
-            return recommended_hotels
+            top_ids = sorted_hotel_ids[:limit]
+            by_id = hotels.in_bulk(top_ids)  # one query instead of one per hotel
+            return [by_id[hotel_id] for hotel_id in top_ids if hotel_id in by_id]
 
         except Exception as e:
             logger.error(f"Error in personalized recommendations: {str(e)}")
@@ -165,7 +164,7 @@ class HotelRecommendationService:
                 features.append(hotel.area)
                 features.append(hotel.hotel_type)
                 features.extend(hotel.amenities or [])
-                features.append(f"star_{hotel.average_rating}")
+                features.append(f"star_{hotel.star_rating}")
                 features.append(f"rating_{int(hotel.average_rating)}")
 
                 hotel_features.append(" ".join(features))
@@ -176,7 +175,7 @@ class HotelRecommendationService:
 
             all_features = hotel_features + [user_profile]
             # Calculate TF-IDF
-            tfidf_matrix = self.tfidf_vectorizer.fit_transform(all_features)
+            tfidf_matrix = self._new_vectorizer().fit_transform(all_features)
             # Calculate cosine similarity between user profile and hotels
             user_vector = tfidf_matrix[-1]  # Last item is user profile
             hotel_vectors = tfidf_matrix[:-1]  # All except last
@@ -218,7 +217,8 @@ class HotelRecommendationService:
                 )
 
             for interaction in interactions:
-                rating = min(5, max(1, interaction["weight"] * 3))
+                # weight is a Decimal (view=1, review=3, book=5); map it onto the 1-5 scale
+                rating = min(5.0, max(1.0, float(interaction["weight"]) * 3))
                 data.append(
                     {
                         "user_id": interaction["user_id"],
@@ -227,7 +227,7 @@ class HotelRecommendationService:
                     }
                 )
 
-            if len(data) < 10:  # Not enough data for collaborative filtering
+            if len(data) < self.MIN_RATINGS_FOR_SVD:
                 return scores
 
             df = pd.DataFrame(data)
@@ -236,17 +236,16 @@ class HotelRecommendationService:
                 df[["user_id", "hotel_id", "rating"]], reader
             )
 
-            # Train SVD model
+            # Train SVD model (fixed seed so results are reproducible)
             trainset = dataset.build_full_trainset()
-            self.svd_model.fit(trainset)
+            svd_model = SVD(random_state=42)
+            svd_model.fit(trainset)
 
-            # Get predictions for current user
+            # Get predictions for current user. Unknown users/hotels fall back to
+            # the global mean inside surprise, so predict() doesn't raise here.
             for hotel in hotels:
-                try:
-                    prediction = self.svd_model.predict(user.id, hotel.id)
-                    scores[hotel.id] = prediction.est / 5.0  # Normalize to 0-1
-                except:
-                    scores[hotel.id] = 0.5  # Default score
+                prediction = svd_model.predict(user.id, hotel.id)
+                scores[hotel.id] = prediction.est / 5.0  # Normalize to 0-1
 
             return scores
 
@@ -298,7 +297,7 @@ class HotelRecommendationService:
             user_location_text = " ".join(user_locations)
 
             all_locations = hotel_locations + [user_location_text]
-            tfidf_matrix = self.tfidf_vectorizer.fit_transform(all_locations)
+            tfidf_matrix = self._new_vectorizer().fit_transform(all_locations)
 
             user_vector = tfidf_matrix[-1]
             hotel_vectors = tfidf_matrix[:-1]
@@ -334,7 +333,7 @@ class HotelRecommendationService:
             profile_features.append(hotel.hotel_type)
             if hotel.amenities:
                 profile_features.extend(hotel.amenities)
-            profile_features.append(f"star_{hotel.average_rating}")
+            profile_features.append(f"star_{hotel.star_rating}")
 
         reviews = Review.objects.filter(user=user).select_related("hotel")[:10]
         for review in reviews:
