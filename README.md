@@ -1,134 +1,138 @@
 # Hotel Booking Recommendation System
 
-A comprehensive hotel booking web application that allows users to search, view, and reserve hotel rooms online. The application features an advanced machine learning-powered recommendation engine that suggests hotels based on user preferences, past booking history, and collaborative filtering techniques.
+*Built in May 2025 as a university project; tidied up in December 2026 (bug fixes, tests, Docker, docs). The original commits are untouched.*
 
+A Django web app for searching and booking hotel rooms, with a hybrid recommender that ranks
+hotels for each signed-in user. It runs on SQLite with generated sample data (hotels in 20
+Indian cities). It's a learning project, not a production service.
 
-## Features
+![Search page](docs/screenshots/search.jpg)
 
-### Core Booking Features
-- *User Registration & Authentication*: Secure user accounts with profile management
-- *Advanced Hotel Search*: Filter by location, dates, price range, amenities, and ratings
-- *Detailed Hotel Information*: Comprehensive hotel details, high-quality photos, and user reviews
-- *Reservation Management*: Book, modify, and cancel reservations with real-time availability
-- *User Reviews & Ratings*: Rate and review hotels after stays
+| Recommended for you | Hotel detail |
+|---|---|
+| ![Recommendations for a user who prefers Goa, pools and spas](docs/screenshots/recommended.jpg) | ![Hotel detail page](docs/screenshots/hotel-detail.jpg) |
 
-### Recommendation Engine Features
-- *Personalized Hotel Recommendations*: ML-powered suggestions based on user behavior
-- *Multiple Recommendation Algorithms*: Hybrid approach using various ML techniques
-- *Real-time Recommendations*: Dynamic suggestions based on current search patterns
-- *Similar Hotels Discovery*: Find hotels similar to ones you've liked
+## What it does
 
-## Recommendation System
+- Sign up, sign in, and save preferences: cities, amenities, price range.
+- Search by city, area, dates, guests and price. Filter by hotel type, rating and amenities, and sort.
+- Book a room. The app rejects stays that overlap an existing booking for that room.
+- View and cancel your bookings. Cancellation is refused within 24 hours of check-in.
+- Review a hotel (one review per user per hotel). Reviews update the hotel's average rating.
+- Get personalised recommendations on the results page, on each hotel page ("similar hotels")
+  and at `/booking/recommended/`.
 
-### Types of Recommendations
+## How the recommender works
 
-#### 1. *Collaborative Filtering*
-Collaborative filtering works on the principle that users with similar preferences in the past will have similar preferences in the future. This approach analyzes user-item interactions to make recommendations.
+The code lives in [`booking/services/recommendation.py`](booking/services/recommendation.py).
+For a signed-in user, every candidate hotel gets three scores between 0 and 1, which are combined
+into a weighted sum:
 
-*User-Based Collaborative Filtering*: This method identifies users who have similar booking patterns and preferences. If User A and User B have booked similar hotels and given similar ratings, the system will recommend hotels that User B liked to User A. The algorithm calculates similarity between users based on their rating patterns and booking history.
+| Signal | Weight | How it's computed |
+|---|---|---|
+| **Content** | 0.40 | A text profile of the user (saved cities and amenities, plus the city, area, type and amenities of hotels they've booked or rated 4+) is compared with each hotel's features using **TF-IDF** and **cosine similarity** (scikit-learn). |
+| **Collaborative** | 0.35 | **SVD** matrix factorisation ([scikit-surprise](https://surpriselib.com/)) trained on explicit review ratings plus implicit interactions (each interaction's weight × 3, clipped to 1–5, so a view counts as 3 and a review or booking as 5). It predicts how this user would rate each hotel. It is skipped when there are fewer than 10 ratings, because SVD has too little signal below that. |
+| **Location** | 0.25 | TF-IDF + cosine similarity between the hotel's city/area and the places the user has saved, searched for or booked. |
 
-*Item-Based Collaborative Filtering*: Instead of finding similar users, this approach finds similar hotels. If a user liked Hotel X, the system recommends other hotels that are frequently liked by users who also liked Hotel X. This method is often more stable than user-based filtering as hotel characteristics change less frequently than user preferences.
+Signed-out users, and any failure in the personalised path, fall back to ranking by average
+rating, then booking count, then review count.
 
-*Matrix Factorization*: This advanced technique decomposes the user-hotel interaction matrix into lower-dimensional matrices that capture latent factors. These hidden factors might represent concepts like "luxury preference," "budget consciousness," or "location importance." The algorithm learns these factors automatically from the data.
+The models are fitted per request on the current data. That's fine for a demo-sized dataset.
+A real system would train offline and cache the factors.
 
-#### 2. *Content-Based Filtering*
-Content-based filtering recommends hotels based on the characteristics of hotels that a user has previously liked or booked. This approach analyzes hotel features and user preferences to make recommendations.
+## Run it
 
-*Hotel Feature Analysis*: The system analyzes various hotel attributes such as amenities (pool, gym, spa), location type (city center, airport, beach), star rating, price range, and architectural style. It creates a profile of preferred hotel characteristics for each user based on their booking history.
+### With Docker
 
-*User Profile Matching*: The algorithm builds a comprehensive user profile that includes preferred amenities, typical price range, location preferences, and travel patterns. New hotel recommendations are generated by matching these preferences with available hotels.
+```bash
+cp .env.example .env
+# put a SECRET_KEY in .env, e.g. the output of:
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 
-*Similarity Scoring*: The system calculates how similar each hotel is to the user's preferred hotel characteristics using mathematical similarity measures. Hotels with higher similarity scores are more likely to be recommended.
+docker compose up --build
+```
 
-#### 3. *Hybrid Recommendations*
-Hybrid approaches combine multiple recommendation techniques to overcome the limitations of individual methods and provide more accurate and diverse recommendations.
+Open <http://localhost> (through nginx) or <http://localhost:8000> (direct). On first start the
+container runs migrations and generates 200 sample hotels (set `SAMPLE_HOTELS` to change that).
+The database lives in a Docker volume. `docker compose down -v` resets it.
 
-*Weighted Combination*: This method combines collaborative and content-based filtering by assigning weights to each approach. For example, 60% weight might be given to collaborative filtering and 40% to content-based filtering, with the final recommendation score being a weighted average.
+To create an admin user:
 
-*Switching Hybrid*: The system intelligently switches between different algorithms based on the situation. For new users with limited data, it might rely more on content-based filtering, while for users with rich interaction history, collaborative filtering might be preferred.
+```bash
+docker compose exec web python manage.py createsuperuser
+```
 
+### Without Docker (Python 3.12)
 
-#### 4. *Context-Aware Recommendations*
-Context-aware systems consider situational factors that might influence user preferences at the time of booking.
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt        # or: poetry install
 
-*Location-Based Context*: Geographic factors play a crucial role. The system considers the user's current location, travel distance preferences, and regional popularity of hotels. It might recommend different types of accommodations for business trips versus leisure travel.
+cp .env.example .env                   # then set SECRET_KEY (see above)
+python manage.py migrate
+python manage.py generate_sample_data --hotels 200
+python manage.py runserver
+```
 
+Open <http://localhost:8000>. `scikit-surprise` compiles from source on Python 3.12, so you
+need a C compiler (Xcode command-line tools on macOS, `build-essential` on Debian/Ubuntu).
 
-## Machine Learning Algorithms Explained
+## Tests
 
-### Collaborative Filtering Algorithms
+```bash
+SECRET_KEY=test python manage.py test
+```
 
-*Singular Value Decomposition (SVD)*: SVD is a matrix factorization technique that decomposes the user-hotel rating matrix into three matrices representing users, latent factors, and hotels. It identifies hidden patterns in user preferences and hotel characteristics. The algorithm is particularly effective at handling sparse data and can predict ratings for hotels that users haven't interacted with.
+There are 19 tests covering the recommender (weights, fallback, preference-driven ranking, score
+bounds, SVD behaviour, no shared state between requests), the double-booking rules, and the
+login, preferences, recommendations and cancellation pages.
 
-*SVD++ (Enhanced SVD)*: This is an extension of SVD that incorporates implicit feedback along with explicit ratings. While SVD only uses direct ratings, SVD++ also considers implicit signals like hotel views, search patterns, and booking attempts without completion. This provides a more comprehensive understanding of user preferences.
+## Configuration
 
-*Non-negative Matrix Factorization (NMF)*: NMF decomposes the rating matrix into non-negative factors, which often have more interpretable meanings. The non-negativity constraint ensures that the latent factors represent additive combinations of features, making the model more interpretable for business understanding.
+All settings come from environment variables or `.env`. See [`.env.example`](.env.example).
 
-*K-Nearest Neighbors (KNN) Variants*: 
-- *KNNBasic*: Finds the most similar users or hotels based on rating patterns and makes predictions based on their preferences.
-- *KNNWithMeans*: Adjusts for user or hotel rating biases by considering average ratings.
-- *KNNWithZScore*: Normalizes ratings using z-scores to account for different rating scales used by different users.
+| Variable | Default | Notes |
+|---|---|---|
+| `SECRET_KEY` | none (required) | The app won't start without it. |
+| `DEBUG` | `False` | Set `True` for local development. |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated. |
+| `CSRF_TRUSTED_ORIGINS` | empty | Needed when served through a proxy on another origin. |
+| `SQLITE_PATH` | `./db.sqlite3` | Docker points this at a volume. |
 
-*Baseline Algorithms*: These establish baseline predictions by considering global average ratings, user rating tendencies, and hotel rating tendencies. They serve as a foundation that other algorithms can build upon.
+A note on history: until December 2026, `settings.py` contained a hard-coded Django
+`SECRET_KEY`. That key was the development key that `startproject` generates. It was never used
+for a deployment, so it hasn't been rotated, and the app no longer reads it.
 
-*Co-Clustering*: This algorithm simultaneously clusters users and hotels into groups, assuming that users in the same cluster have similar preferences for hotels in specific hotel clusters. It's particularly useful for identifying market segments.
+## Stack
 
-### Content-Based Algorithms
+Django 5.2 (LTS) · scikit-learn · scikit-surprise · pandas · Tailwind CSS · WhiteNoise ·
+SQLite · Docker + nginx
 
-*Cosine Similarity*: Measures the cosine of the angle between hotel feature vectors to determine similarity. Hotels with similar amenities, locations, and characteristics will have smaller angles between their feature vectors, indicating higher similarity.
+## Project layout
 
-*TF-IDF Vectorization*: Applied to hotel descriptions and reviews to extract important textual features. It identifies words that are important for specific hotels while filtering out common words that don't provide discriminative information.
+```
+accounts/                  sign-up, login, user preferences
+booking/
+  models.py                Hotel, Room, Booking, Review, UserInteraction, SearchHistory
+  services/recommendation.py   the hybrid recommender
+  management/commands/generate_sample_data.py
+  tests.py
+templates/                 Django templates (Tailwind)
+docker/entrypoint.sh       migrate + first-run seeding
+```
 
-*Feature Engineering*: The system extracts and creates meaningful features from hotel data, such as amenity combinations, location categories, price tiers, and derived metrics like value-for-money scores.
+## Limitations
 
-### Clustering and Segmentation
+- Sample data is synthetic (Faker). Hotel photos are random placeholders from
+  [Lorem Picsum](https://picsum.photos/), not pictures of the hotels.
+- There are no payments. A booking is stored as "pending" and nothing confirms it.
+- The Docker setup uses Django's development server. A deployment would need gunicorn (or
+  similar), a real database, and HTTPS settings.
 
-*K-Means Clustering*: Groups users with similar preferences into clusters, enabling targeted recommendations for each segment. For example, business travelers, luxury seekers, and budget-conscious families might form distinct clusters with different recommendation strategies.
+The two PDFs in the repo root (instruction and operation manuals) were written for the original
+university submission. They describe a broader set of algorithms than the code implements. This
+README reflects the code as it is.
 
-*Hierarchical Clustering*: Creates a tree-like structure of user or hotel clusters, allowing for recommendations at different levels of granularity.
+## License
 
-
-## Technologies Used
-
-- *Django 5.2.1*: Web framework for rapid development
-- *scikit-surprise 1.1.4*: Collaborative filtering algorithms
-- *pandas 2.2.3*: Data manipulation and analysis
-- *scikit-learn 1.6.1*: Machine learning algorithms
-
-## Getting Started
-Run the application in local by folowing the steps:
-
-1. Clone the repository from github
-2. Navigate to the project directory
-3. Run the application in below approaches
-
-    3.1. Run application using docker
-    ```
-    docker-compose build
-    ```
-    ```
-    docker-compose up -d
-    ```
-        
-    3.2. Run the application in local without docker
-    
-    1. Install the required dependencies using pip
-        ```
-        pip install poetry
-        ```
-        ```
-        poetry install
-        ```
-    2. Migrate the model changes to DB
-        ```
-        python manage.py makemigrations
-        ```
-        ```
-        python manage.py migrate
-        ```
-    3. Run the application
-        ```
-        python manage.py runserver
-        ```
-        
-4. Access the aapplication in your web browser at http://localhost:8000/
+[MIT](LICENSE)
