@@ -20,12 +20,12 @@ class Command(BaseCommand):
     - Generates unique hotel names, addresses, coordinates, and contact information.
     - Assigns hotel types (luxury, resort, boutique, mid_range, budget) with corresponding amenities and star ratings.
     - Creates rooms of various types (single, double, twin, suite, deluxe, family) with realistic amenities, sizes, and prices.
-    - Uses hotel-related placeholder image URLs for hotels and rooms.
+    - Uses seeded Lorem Picsum placeholder photo URLs for hotels and rooms.
     - Produces detailed, context-aware descriptions for both hotels and rooms.
     - Outputs progress and summary of created hotels and rooms to the console.
     Intended for development and testing purposes to quickly populate the database with diverse and realistic sample data.
     """
-    help = "Generate sample hotel and room data using Faker with hotel-related images"
+    help = "Generate sample hotel and room data using Faker, with placeholder photos"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -52,31 +52,15 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Hotel data generation completed!"))
 
     def get_images(self, num_images=5):
-        li = [
-    "https://www.oberoihotels.com/images/oberoihotels/exotic-vacations/ev-video-thumb.jpg",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTD45ICJU9KxXpr4EuhNrjO_tFgrpezSkWQAg&s",
-    "https://r1imghtlak.mmtcdn.com/57663784996211e8bfae0adfcdb46c1c.jpg?&output-quality=75&downsize=910:612&crop=910:612;4,0&output-format=webp",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMPViRDgZCSyU7kynwklvUtxAHCxphfSR_Kg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcPxDGd5KVzCqtypD-510Sn_6YXuoXg2uJpw&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSspeWsVDuveQ9dfAR1TfEISfgEmUmXUjy46g&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcK8s1RHx6Qo0Ie3ZVnyh_2ReXDuJ9y9r2Vg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRggsXoPokAQijzp3q5MxbjwXQ0lD1xqL1Gdg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcMk7JQ24Ga3pA9a2KKd6zdgMfLL5x-Xmaaw&s",
+        """Placeholder photo URLs from Lorem Picsum (Unsplash-licensed photos).
+
+        Each seeded URL always returns the same photo, so a hotel keeps its
+        pictures between page loads. Images load from picsum.photos at view time.
+        """
+        return [
+            f"https://picsum.photos/seed/hotel-{random.randint(1, 10_000)}/800/600"
+            for _ in range(num_images)
         ]
-        images = []
-        for I in range(num_images):
-            value = random.randint(0, len(li)-1)
-            images.append(li[value])
-        # images = []   
-        # for i in range(num_images):
-        #     width = random.choice([800, 1024, 1200])
-        #     height = random.choice([600, 768, 900])
-        #     seed = random.randint(1, 1000)
-            
-        #     image_url = f"https://picsum.photos/{width}/{height}?random={random.randint(0, seed)}-{seed}"
-        #     images.append(image_url)
-        
-        return images
 
     def get_hotel_description(self, hotel_type, city, area, amenities):
         """Generate realistic hotel descriptions based on type and amenities"""
@@ -510,4 +494,4 @@ class Command(BaseCommand):
 
         self.stdout.write(f"Hotels created: {hotels_created}")
         self.stdout.write(f"Rooms created: {rooms_created}")
-        self.stdout.write(self.style.SUCCESS(f"Successfully generated {hotels_created} hotels with {rooms_created} rooms using hotel-related images!"))
+        self.stdout.write(self.style.SUCCESS(f"Successfully generated {hotels_created} hotels with {rooms_created} rooms."))
